@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,6 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>try{var t=JSON.parse(localStorage.getItem("agp_theme2"));if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <title>الأجبية — باكر والغروب والنوم</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,20 +21,20 @@
     --fs:21px;
     --font:"Amiri","Noto Naskh Arabic","Traditional Arabic",serif;
   }
-  body[data-theme="sepia"]{
+  html[data-theme="sepia"]{
     --bg:#f3ead7; --bar:#efe4cd; --ink:#3a3026; --soft:#8a7a66;
     --accent:#8c3b2e; --gold:#a8843f; --tint:#ebe0c7; --line:#dccfb2;
   }
-  body[data-theme="light"]{
+  html[data-theme="light"]{
     --bg:#fbfaf7; --bar:#f4f2ec; --ink:#26231f; --soft:#857d72;
     --accent:#8a2f2f; --gold:#a07a35; --tint:#f1eee6; --line:#e4dfd4;
   }
-  body[data-theme="dark"]{
+  html[data-theme="dark"]{
     --bg:#131110; --bar:#1a1715; --ink:#d6cdbf; --soft:#8c8275;
     --accent:#d39a7e; --gold:#c4a468; --tint:#1d1a17; --line:#2c2723;
   }
   *{box-sizing:border-box}
-  html{scroll-padding-top:150px}
+  html{scroll-padding-top:150px; background:var(--bar)}
   body{
     margin:0; background:var(--bg); color:var(--ink);
     font-family:var(--font); -webkit-text-size-adjust:100%;
@@ -48,12 +49,12 @@
   .row{display:flex; align-items:center; justify-content:space-between; gap:6px; max-width:720px; margin:0 auto}
   .icon{
     width:40px; height:40px; border-radius:50%; border:0; background:transparent;
-    font-size:20px; display:grid; place-items:center; color:var(--soft); flex:none;
+    font-size:21px; display:grid; place-items:center; color:var(--ink); flex:none;
   }
   .icon:active{background:var(--tint)}
   .date{text-align:center; flex:1; line-height:1.45; min-width:0}
   .date .d{font-size:17px; font-weight:700}
-  .date .s{font-size:13px; color:var(--soft)}
+  .date .s{font-size:13px; color:var(--ink); opacity:.7}
   .date .s a{color:var(--accent); text-decoration:none}
   .seg{
     display:flex; background:var(--tint); border-radius:12px; padding:4px;
@@ -61,9 +62,9 @@
   }
   .seg button{
     flex:1; border:0; background:transparent; border-radius:9px;
-    padding:9px 4px; font-size:17px; color:var(--soft);
+    padding:9px 4px; font-size:17px; color:var(--ink); opacity:.75;
   }
-  .seg button.on{background:var(--bg); color:var(--accent); font-weight:700; box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .seg button.on{opacity:1; background:var(--bg); color:var(--accent); font-weight:700; box-shadow:0 1px 3px rgba(0,0,0,.12)}
   .seg button .ok{color:var(--gold); font-size:14px; margin-inline-start:4px}
   .progress{position:absolute; bottom:-1px; right:0; height:2px; background:var(--gold); width:0}
 
@@ -145,18 +146,18 @@
 
   .toast{
     position:fixed; bottom:max(18px, env(safe-area-inset-bottom)); left:50%;
-    transform:translateX(-50%) translateY(160%);
+    transform:translateX(-50%) translateY(120px); opacity:0; pointer-events:none;
     background:var(--ink); color:var(--bg); border-radius:999px; padding:10px 18px;
     font-size:15px; display:flex; gap:14px; align-items:center; z-index:40;
-    transition:transform .25s; white-space:nowrap; box-shadow:0 4px 18px rgba(0,0,0,.25);
+    transition:transform .25s, opacity .25s; white-space:nowrap; box-shadow:0 4px 18px rgba(0,0,0,.25);
   }
-  .toast.show{transform:translateX(-50%) translateY(0)}
+  .toast.show{transform:translateX(-50%) translateY(0); opacity:1; pointer-events:auto}
   .toast button{border:0; background:transparent; color:var(--accent); font-size:15px; font-weight:700; padding:0}
-  body[data-theme="dark"] .toast button{color:#8c3b2e}
+  html[data-theme="dark"] .toast button{color:#8c3b2e}
   footer{color:var(--soft); text-align:center; font-size:13px; padding:0 0 40px}
 </style>
 </head>
-<body data-theme="dark">
+<body>
 <header>
   <div class="row">
     <button class="icon" id="btnToc" aria-label="الفهرس">☰</button>
@@ -262,7 +263,7 @@ function pick(arr, c){
 /* ---------- الشكل ---------- */
 function on(sel, attr, val){ document.querySelectorAll(sel).forEach(b => b.classList.toggle('on', b.dataset[attr] === String(val))); }
 function applyLook(){
-  document.body.dataset.theme = theme;
+  document.documentElement.dataset.theme = theme;
   document.documentElement.style.setProperty('--fs', fs + 'px');
   document.documentElement.style.setProperty('--font', FONTS[font]);
   document.querySelector('meta[name=theme-color]').content = BAR[theme];
