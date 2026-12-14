@@ -101,9 +101,10 @@
     aspect-ratio:1; border-radius:8px; border:1px solid var(--line);
     display:flex; flex-direction:column; overflow:hidden; position:relative;
   }
-  .cell i{flex:1; display:block}
+  .cell i{flex:1; display:block; cursor:pointer; position:relative; z-index:1}
+  .cell i + i{border-top:1px dashed var(--line)}
   .cell i.y{background:var(--gold); opacity:.8}
-  .cell em{position:absolute; inset:0; display:grid; place-items:center; font-style:normal; color:var(--ink); font-size:12px}
+  .cell em{position:absolute; inset:0; display:grid; place-items:center; font-style:normal; color:var(--ink); font-size:12px; pointer-events:none; z-index:2}
   .cell.today{border:2px solid var(--accent)}
   .wd{text-align:center; font-size:11px; color:var(--soft)}
   .legend{font-size:12.5px; color:var(--soft); margin-top:6px}
@@ -400,6 +401,37 @@ function toggleDone(which){
   const y = SC.scrollTop; render(); SC.scrollTop = y;
   if (isDone(which)) showToast('ربنا يقبل صلاتك ✓', '', null, 2500);
 }
+function toggleDay(k, which){
+  if (k === keyOf(localDay())){ toggleDone(which); return; }   // النهارده: زي زرار «صلّيت»
+  log[k] = log[k] || {};
+  if (log[k][which]) delete log[k][which]; else log[k][which] = 1;
+  if (!Object.keys(log[k]).length) delete log[k];
+  set('agp_log', log); renderHistory();
+}
+const BK_KEYS = ['agp_log','agp_cnt','agp_mode','agp_fs2','agp_font2','agp_theme2','agp_wake','agp_speed'];
+function backup(){
+  const data = {v:1}; BK_KEYS.forEach(k => { const v = get(k, undefined); if (v !== undefined) data[k] = v; });
+  const code = 'AGPEYA:' + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+  const done = () => showToast('اتنسخ الكود — احفظه في مكان آمن', '', null, 3500);
+  if (navigator.share) navigator.share({text: code}).catch(() => {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, () => prompt('انسخ الكود ده واحفظه:', code));
+  else prompt('انسخ الكود ده واحفظه:', code);
+}
+function restore(){
+  const code = (prompt('الصق كود النسخة الاحتياطية هنا:') || '').trim();
+  if (!code) return;
+  try{
+    const data = JSON.parse(decodeURIComponent(escape(atob(code.replace(/^AGPEYA:/, '')))));
+    if (!data || data.v !== 1) throw 0;
+    const old = get('agp_log', {});
+    const merged = Object.assign({}, old);
+    for (const k in (data.agp_log || {})) merged[k] = Object.assign({}, merged[k], data.agp_log[k]);
+    BK_KEYS.forEach(k => { if (k in data) set(k, data[k]); });
+    set('agp_log', merged);
+    location.reload();
+  }catch(e){ alert('الكود ده مش صحيح'); }
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 const WD = ['س','ح','ن','ث','ر','خ','ج'];   // سبت ← جمعة
 function renderHistory(){
   const today = localDay();
@@ -414,7 +446,7 @@ function renderHistory(){
   let cells = WD.map(w => `<div class="wd">${w}</div>`).join('');
   for (let i = back; i >= 0; i--){
     const dt = localDay(-i), k = keyOf(dt);
-    cells += `<div class="cell ${i === 0 ? 'today' : ''}"><i class="${isDone('prime',k)?'y':''}"></i><i class="${isDone('night',k)?'y':''}"></i><em>${nf(dt.getDate())}</em></div>`;
+    cells += `<div class="cell ${i === 0 ? 'today' : ''}"><i data-k="${k}" data-w="prime" class="${isDone('prime',k)?'y':''}"></i><i data-k="${k}" data-w="night" class="${isDone('night',k)?'y':''}"></i><em>${nf(dt.getDate())}</em></div>`;
   }
   document.getElementById('history').innerHTML = `
     <div class="stats">
@@ -423,7 +455,12 @@ function renderHistory(){
       <div class="stat"><b>${nf(n30)}</b><span>غروب ونوم في آخر ٣٠ يوم</span></div>
     </div>
     <div class="grid">${cells}</div>
-    <div class="legend">النص اللي فوق في كل مربع = باكر، واللي تحت = الغروب والنوم</div>`;
+    <div class="legend">النص اللي فوق في كل مربع = باكر، واللي تحت = الغروب والنوم.<br>تقدر تدوس على أي نص عشان تعلّمه أو تشيل العلامة.</div>
+    <div class="pills" style="margin-top:10px"><button id="bkSave">نسخة احتياطية</button><button id="bkLoad">استرجاع نسخة</button></div>
+    <div class="hint">النسخة الاحتياطية بتتنسخ ككود. ابعته لنفسك على واتساب أو احفظه في النوتس، ولو السجل اتمسح في أي وقت الصقه في «استرجاع نسخة».</div>`;
+  document.querySelectorAll('#history .cell i').forEach(el => el.onclick = () => toggleDay(el.dataset.k, el.dataset.w));
+  document.getElementById('bkSave').onclick = backup;
+  document.getElementById('bkLoad').onclick = restore;
 }
 
 /* ---------- مكان القراءة ---------- */
