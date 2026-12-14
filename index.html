@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script>try{var t=JSON.parse(localStorage.getItem("agp_theme2"));if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script>try{var t=JSON.parse(localStorage.getItem("agp_theme2"));if(t)document.documentElement.dataset.theme=t;}catch(e){}if(navigator.standalone)document.documentElement.classList.add("ios-app");</script>
 <title>الأجبية — باكر والغروب والنوم</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,6 +47,8 @@
     border-bottom:1px solid var(--line);
     padding:8px 14px 10px; padding-top:max(8px, env(safe-area-inset-top));
   }
+  /* على آيفون كتطبيق: النظام بيغبّش شريط تحت الساعة، فبننزّل محتوى الشريط العلوي تحته */
+  .ios-app header{padding-top:calc(env(safe-area-inset-top) + 40px)}
   .row{display:flex; align-items:center; justify-content:space-between; gap:6px; max-width:720px; margin:0 auto}
   .icon{
     width:40px; height:40px; border-radius:50%; border:0; background:transparent;
@@ -162,7 +164,7 @@
     box-shadow:0 4px 16px rgba(0,0,0,.25);
   }
   .auto button{width:42px; height:42px; border-radius:50%; border:0; background:transparent; font-size:22px; color:var(--ink)}
-  .auto button.play{background:var(--gold); color:var(--bg); font-size:17px}
+  .auto button.play{background:var(--gold); color:var(--bg); display:grid; place-items:center}
   .auto .spd{display:none; text-align:center; line-height:1.15; min-width:38px}
   .auto .spd b{display:block; font-size:17px; color:var(--accent)}
   .auto .spd span{font-size:10.5px; color:var(--soft)}
@@ -223,7 +225,7 @@
   <button id="autoSlow" aria-label="أبطأ">−</button>
   <div class="spd"><b id="autoLvl"></b><span>السرعة</span></div>
   <button id="autoFast" aria-label="أسرع">+</button>
-  <button id="autoPlay" class="play" aria-label="تمرير تلقائي">▶</button>
+  <button id="autoPlay" class="play" aria-label="تمرير تلقائي"></button>
 </div>
 <div class="toast" id="toast"><span id="toastTxt"></span><button id="toastBtn"></button></div>
 
@@ -545,6 +547,9 @@ let lvl = get('agp_speed', 5);           // من ١ لـ ٢٠
 let playing = false, held = false, lastT = 0, acc = 0, holdTimer = null;
 const autoEl = document.getElementById('auto');
 function pxPerSec(){ return lvl * 3.2 * (fs / 21); }   // أسرع مع الخط الأكبر عشان عدد السطور يفضل ثابت
+const ICON_PLAY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>';
+const ICON_PAUSE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>';
+document.getElementById('autoPlay').innerHTML = ICON_PLAY;
 function showLvl(){ document.getElementById('autoLvl').textContent = nf(lvl); }
 function step(t){
   if (!playing) return;
@@ -560,12 +565,12 @@ function step(t){
 }
 function startAuto(){
   playing = true; lastT = 0; acc = 0; closePanels();
-  autoEl.classList.add('open'); document.getElementById('autoPlay').textContent = '❚❚';
+  autoEl.classList.add('open'); document.getElementById('autoPlay').innerHTML = ICON_PAUSE;
   reqWake(); requestAnimationFrame(step);
 }
 function stopAuto(){
   playing = false;
-  autoEl.classList.remove('open'); document.getElementById('autoPlay').textContent = '▶';
+  autoEl.classList.remove('open'); document.getElementById('autoPlay').innerHTML = ICON_PLAY;
 }
 document.getElementById('autoPlay').onclick = e => { e.stopPropagation(); playing ? stopAuto() : startAuto(); };
 document.getElementById('autoSlow').onclick = e => { e.stopPropagation(); lvl = Math.max(1, lvl - 1); set('agp_speed', lvl); showLvl(); };
