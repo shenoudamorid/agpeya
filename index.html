@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#1a1715">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="الأجبية">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script>try{var t=JSON.parse(localStorage.getItem("agp_theme2"));if(t)document.documentElement.dataset.theme=t;}catch(e){}if(navigator.standalone)document.documentElement.classList.add("ios-app");</script>
+<script>try{var t=JSON.parse(localStorage.getItem("agp_theme2"));if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <title>الأجبية — باكر والغروب والنوم</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -45,10 +45,8 @@
   header{
     position:relative; flex:none; z-index:20; background:var(--bar);
     border-bottom:1px solid var(--line);
-    padding:8px 14px 10px; padding-top:max(8px, env(safe-area-inset-top));
+    padding:8px 14px 10px; padding-top:max(10px, calc(env(safe-area-inset-top) + 12px));
   }
-  /* على آيفون كتطبيق: النظام بيغبّش شريط تحت الساعة، فبننزّل محتوى الشريط العلوي تحته */
-  .ios-app header{padding-top:calc(env(safe-area-inset-top) + 40px)}
   .row{display:flex; align-items:center; justify-content:space-between; gap:6px; max-width:720px; margin:0 auto}
   .icon{
     width:40px; height:40px; border-radius:50%; border:0; background:transparent;
