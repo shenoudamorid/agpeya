@@ -264,6 +264,16 @@ let wake = get('agp_wake', true);
 let mode = get('agp_mode', 'date');
 let cnt = get('agp_cnt', {prime:0, night:0});
 let log = get('agp_log', {});
+// استرجاع السجل اللي اتمسح (مرة واحدة بس): من ١ لـ ١٥ ديسمبر ٢٠٢٦
+// الخميس ٣: باكر بس (من غير غروب ونوم) — الأحد ٦: غروب ونوم بس (من غير باكر)
+if (!get('agp_seed_dec2026', false)){
+  for (let d = 1; d <= 15; d++){
+    const k = '2026-12-' + String(d).padStart(2,'0');
+    const add = d === 3 ? {prime:1} : d === 6 ? {night:1} : {prime:1, night:1};
+    log[k] = Object.assign({}, log[k], add);
+  }
+  set('agp_log', log); set('agp_seed_dec2026', true);
+}
 let pos = get('agp_pos', {});
 let renderedKey = keyOf(localDay());
 
