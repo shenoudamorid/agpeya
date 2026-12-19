@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محاكاة حجز الوحدات بالكود</title>
+<meta name="claude:search" content="صفحة تدريب تحاكي بوابة حجز وحدات سكنية بالكود بأسبقية الحجز: الرئيسية وحالة البوابة، تسجيل الدخول، طلباتي، حجز الوحدة، بحث بالكود، اختيار وتأكيد. فيها بطء زحمة وأخطاء خادم ووحدات بتتحجز من مستخدمين تانيين، مع عدّاد وسجل للوقت. مش موقع حقيقي.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#0e1024);--card:light-dark(#fff,#181b38);--ink:light-dark(#141832,#eef0ff);--mut:light-dark(#5d6383,#a7acd0);--line:light-dark(#e1e4ef,#2c3058);--ind:#1d33c4;--ind2:#2b0b5e;--grn:#13b886;--red:#d93a45;--redbg:light-dark(#fde8ea,#3a1418);--grnbg:light-dark(#dcf7ec,#0f3326);--warn:#f2b01e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Cairo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{line-height:1.15;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:0;padding:8px 18px;background:var(--grn);color:#fff;font-weight:600}
+button.ghost{background:transparent;color:inherit;border:1px solid currentColor}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.train{background:var(--warn);color:#1a1200;text-align:center;font-size:14px;padding:5px 12px;font-weight:700}
+.bar{background:linear-gradient(90deg,var(--ind),var(--ind2));color:#fff}
+.bar .w{max-width:1180px;margin:0 auto;padding:10px max(3vw,14px);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.brand strong{display:block;font-size:19px}.brand span{font-size:13px;opacity:.8}
+.bar nav a{color:#fff;text-decoration:none;font-weight:600;padding:6px 4px;border-bottom:3px solid var(--warn)}
+.acts{display:flex;gap:8px}
+#clock{background:rgba(255,255,255,.14);border-radius:99px;padding:4px 14px;font-weight:700;font-variant-numeric:tabular-nums;font-size:15px}
+</style>
+<div class="train">نسخة تدريب لمحاكاة الحجز — مش الموقع الحقيقي، ومفيش أي بيانات بتتبعت لأي مكان</div>
+<header class="bar"><div class="w">
+  <div class="brand"><strong>بوابة الحجز — تدريب</strong><span>بوابة المواطنين</span></div>
+  <nav><a href="#" id="n-home">الرئيسية</a></nav>
+  <div id="clock">جاري التجهيز…</div>
+  <div class="acts"><button type="button" id="h-login">دخول</button><button type="button" class="ghost">تسجيل</button></div>
+</div></header>
+
+<style>
+main{max-width:1180px;margin:0 auto;padding:22px max(3vw,14px);display:grid;gap:20px}
+#app{position:relative;min-height:420px}
+#load{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 70%,transparent);display:none;place-items:center;z-index:8;font-weight:700;font-size:18px}
+#load.on{display:grid}
+.spin{width:44px;height:44px;border:4px solid var(--line);border-top-color:var(--ind);border-radius:50%;animation:s 1s linear infinite;margin:0 auto 10px}
+@keyframes s{to{transform:rotate(360deg)}}
+.hero{background:linear-gradient(135deg,var(--ind),var(--ind2));color:#fff;border-radius:24px;padding:clamp(28px,5vw,56px) 20px;text-align:center}
+.hero h1{font-size:clamp(28px,4.5vw,44px)}
+.hero p{max-width:60ch;margin:14px auto 22px;opacity:.92;font-size:17px}
+.hero .row{justify-content:center}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.sec-h{margin:28px 0 4px;font-size:24px}.mut{color:var(--mut);font-size:15px;margin:0 0 14px}
+.grid4{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.st{display:inline-block;border-radius:99px;padding:3px 14px;font-size:14px;font-weight:700;margin:8px 0}
+.st.no{background:var(--redbg);color:var(--red)}.st.ok{background:var(--grnbg);color:var(--grn)}
+.login{max-width:440px;margin:30px auto;text-align:center}
+label{display:grid;gap:6px;font-weight:600;text-align:start}
+input,select{min-height:46px;border:1px solid var(--line);border-radius:8px;padding:6px 12px;background:var(--card);color:var(--ink);width:100%}
+.login form{display:grid;gap:16px;margin-top:20px}
+.link{background:none;color:var(--ind);padding:0;min-height:44px;font-weight:600;text-decoration:underline}
+:root[data-theme=dark] .link{color:#8fa0ff}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .link{color:#8fa0ff}}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
+th{color:var(--mut);font-weight:600}
+.err{background:var(--redbg);border:1px solid var(--red);border-radius:12px;padding:16px;margin-top:14px}
+.good{background:var(--grnbg);border:1px solid var(--grn);border-radius:12px;padding:20px;margin-top:14px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;padding:16px;z-index:9}
+.modal.on{display:grid}.modal .card{max-width:420px;width:100%;text-align:center}
+.side{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+#log{list-style:none;margin:0;padding:0;font-size:14px;display:grid;gap:4px;max-height:320px;overflow:auto}
+#log li{display:flex;gap:10px}#log b{font-variant-numeric:tabular-nums;min-width:66px;color:var(--mut)}
+.set{display:grid;gap:12px}
+</style>
+<main>
+  <section id="app" aria-live="polite"><div id="view"></div></section>
+  <section class="side">
+    <div class="card"><h2>سجل التجربة</h2><p class="mut">الوقت محسوب من لحظة فتح الحجز.</p><ol id="log"></ol></div>
+    <div class="card"><h2>إعدادات المحاكاة</h2>
+      <div class="set">
+        <label for="openIn">الحجز يفتح بعد (ثانية)<input type="number" id="openIn" min="0" max="600" value="20"></label>
+        <label for="crowd">درجة الزحمة<select id="crowd"><option value="low">هادي</option><option value="mid">متوسط</option><option value="high" selected>زحمة شديدة</option></select></label>
+        <label for="errp">نسبة أخطاء الخادم (%)<input type="number" id="errp" min="0" max="80" value="20"></label>
+        <button type="button" id="reset">إعادة التجربة من الأول</button>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="load"><div><div class="spin"></div><span id="loadtxt">جاري التحميل…</span></div></div>
+<div class="modal" id="confirm" role="dialog" aria-modal="true" aria-labelledby="cq">
+  <div class="card"><h2 id="cq">هل أنت متأكد؟</h2><p id="cmsg"></p>
+    <div class="row" style="justify-content:center"><button type="button" id="yes">نعم</button><button type="button" class="ghost" id="no">لا</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LAT={low:[300,900],mid:[1200,3500],high:[2500,8000]};
+const U=[['101','١','الأرضي',110],['102','١','الأرضي',116],['104','١','الأول',110],['105','١','الأول',116],['207','٢','الثاني',110],['208','٢','الثاني',116],['211','٢','الثالث',110],['305','٣','الأول',116],['311','٣','الثاني',110],['312','٣','الثالث',116],['412','٤','الرابع',110],['415','٤','الخامس',116]];
+let st;
+function reset(){
+  const openIn=Math.max(0,+$('openIn').value||0);
+  st={openAt:Date.now()+openIn*1000,view:'home',logged:false,res:null,done:null,pend:null,
+    u:U.map(([n,b,f,a])=>({code:'HUR-7-'+n,city:'الغردقة',block:'عمارة '+b,floor:f,area:a,takenAt:Math.random()<.25?0:8+Math.random()*200}))};
+  $('log').innerHTML='';log('بدأت التجربة — الحجز هيفتح بعد '+openIn+' ث');render();
+}
+const since=()=>(Date.now()-st.openAt)/1000;
+const isOpen=()=>since()>=0;
+const taken=u=>u.takenAt!==-1&&isOpen()&&since()>=u.takenAt;
+function log(m){const t=since();const li=document.createElement('li');li.innerHTML='<b></b><span></span>';li.firstChild.textContent=(t<0?'−'+(-t).toFixed(1):'+'+t.toFixed(1))+' ث';li.lastChild.textContent=m;$('log').append(li);$('log').scrollTop=1e6}
+let wasOpen=false;
+setInterval(()=>{if(!st)return;const t=since();
+  $('clock').textContent=st.done!=null?'تم الحجز في '+st.done.toFixed(1)+' ث':t<0?'الحجز يفتح بعد '+Math.ceil(-t)+' ث':'الحجز مفتوح منذ '+Math.floor(t)+' ث';
+  if(isOpen()!==wasOpen){wasOpen=isOpen();if(wasOpen)log('الحجز فتح');if(st.view==='home')render()}
+},250);
+function go(view,msg,after){
+  const [a,b]=LAT[$('crowd').value]||LAT.high;
+  $('loadtxt').textContent=msg||'جاري التحميل…';$('load').classList.add('on');
+  setTimeout(()=>{
+    $('load').classList.remove('on');
+    if(isOpen()&&Math.random()*100<(+$('errp').value||0)){
+      log('خطأ خادم أثناء: '+(msg||view));
+      $('view').innerHTML='<div class="err"><h3>الخادم مشغول حالياً (503)</h3><p>نظراً للضغط على البوابة، برجاء المحاولة مرة أخرى.</p><button type="button" id="retry">إعادة المحاولة</button></div>';
+      $('retry').onclick=()=>go(view,msg,after);return;
+    }
+    if(after&&after()===false)return;
+    st.view=view;render();window.scrollTo(0,0);
+  },a+Math.random()*(b-a));
+}
+const toLogin=()=>st.logged?go('applications','جاري التحميل…'):go('login','جاري فتح صفحة الدخول…');
+$('h-login').onclick=toLogin;
+$('n-home').onclick=e=>{e.preventDefault();go('home')};
+function render(){
+  const v=$('view'),o=isOpen();
+  if(st.view==='home'){
+    v.innerHTML='<div class="hero"><h1>بوابة الحجز — نسخة تدريب</h1><p>تقدَّم بطلبك، تابع حالة طلبك، واحجز وحدتك بالكود لما الحجز يفتح.</p><div class="row"><button type="button">تقديم طلب جديد</button><button type="button" class="ghost" id="b-apps">متابعة طلبي ونتيجة الفرز</button></div></div>'+
+    '<h2 class="sec-h">حالة البوابة</h2><p class="mut">حالة التقديم والحجز الحالية</p><div class="grid4">'+
+    [['تقديم الطلبات','مفتوح للمدرجين بالقوائم',1,'التقديم متاح للمدرجين في قائمة الإعلان'],['حجز الوحدات',o?'مفتوح الآن':'مغلق حالياً',o,'الحجز بكود الوحدة بعد اعتماد الطلب'],['فترة الفرز','غير مفتوحة',0,'—'],['فترة التظلم','غير مفتوحة',0,'—']]
+      .map(([h,s,k,p])=>'<div class="card"><h3>'+h+'</h3><span class="st '+(k?'ok':'no')+'">'+s+'</span><p class="mut">'+p+'</p></div>').join('')+'</div>';
+    $('b-apps').onclick=toLogin;
+  }else if(st.view==='login'){
+    v.innerHTML='<div class="card login"><h2>تسجيل الدخول</h2><p class="mut">أدخل بياناتك للوصول إلى حسابك في البوابة</p><form id="lf"><label for="nid">الرقم القومي<input id="nid" inputmode="numeric" placeholder="14 رقمًا" autocomplete="off"></label><label for="pw">كلمة المرور<input id="pw" type="password" placeholder="كلمة المرور" autocomplete="off"></label><button type="submit" id="b-in" disabled>دخول</button></form><button type="button" class="link" id="b-skip">دخول تدريبي من غير بيانات</button><p class="mut">في الحقيقة إنت اللي بتسجّل الدخول بنفسك. أي أرقام هنا مش بتتبعت لأي حد.</p></div>';
+    const chk=()=>$('b-in').disabled=!($('nid').value.length===14&&$('pw').value);
+    $('nid').oninput=chk;$('pw').oninput=chk;
+    const ok=()=>go('applications','جاري تسجيل الدخول…',()=>{st.logged=true;log('تم تسجيل الدخول')});
+    $('lf').onsubmit=e=>{e.preventDefault();ok()};$('b-skip').onclick=ok;
+  }else if(st.view==='applications'){
+    v.innerHTML='<div class="card"><h2>طلباتي</h2><p class="mut">عرض ومتابعة طلبات الدعم الخاصة بك</p><div class="scroll"><table><thead><tr><th>رقم الطلب</th><th>الإعلان</th><th>الحالة</th><th></th></tr></thead><tbody><tr><td>تدريب-0001</td><td>سكن لكل المصريين — أسبقية الحجز</td><td><span class="st ok">مقبول</span></td><td><button type="button" id="b-book">حجز الوحدة</button></td></tr></tbody></table></div><div id="amsg"></div></div>';
+    $('b-book').onclick=()=>{
+      if(!isOpen()){log('محاولة حجز قبل الفتح');$('amsg').innerHTML='<div class="err">لم يبدأ حجز الوحدات بعد. برجاء المحاولة في الموعد المحدد.</div>';return}
+      go('booking','جاري فتح صفحة حجز الوحدة…',()=>{log('فتح صفحة حجز الوحدة')});
+    };
+  }else if(st.view==='booking'){
+    v.innerHTML='<div class="card"><h2>حجز الوحدة</h2><p class="mut">اكتب كود الحجز الموجود في كراسة الشروط ودوس بحث.</p><form class="row" id="f"><label for="code" style="flex:1 1 220px">كود الحجز<input id="code" autocomplete="off" placeholder="HUR-7-000"></label><button type="submit" id="b-search">بحث</button></form><div id="out"></div></div>';
+    $('f').onsubmit=e=>{e.preventDefault();const c=$('code').value.trim().toUpperCase();if(!c)return;log('بحث عن '+c);go('booking','جاري البحث…',()=>{st.res=c})};
+    const r=st.res;if(!r)return;$('code').value=r;
+    const u=st.u.find(x=>x.code===r);
+    if(!u){$('out').innerHTML='<div class="err">لا توجد وحدات مطابقة لكود البحث.</div>';log('الكود '+r+' مش موجود');return}
+    const t=taken(u);log('نتيجة '+r+': '+(t?'محجوزة':'متاحة'));
+    $('out').innerHTML='<div class="scroll"><table><thead><tr><th>الكود</th><th>المدينة</th><th>العمارة</th><th>الدور</th><th>المساحة</th><th>الحالة</th><th></th></tr></thead><tbody><tr><td>'+esc(u.code)+'</td><td>'+u.city+'</td><td>'+u.block+'</td><td>'+u.floor+'</td><td>'+u.area+' م²</td><td><span class="st '+(t?'no">محجوزة':'ok">متاحة')+'</span></td><td><button type="button" id="b-pick"'+(t?' disabled':'')+'>اختيار</button></td></tr></tbody></table></div>';
+    if(!t)$('b-pick').onclick=()=>{st.pend=u;$('cmsg').textContent='هتختار الوحدة '+u.code+'. الاختيار ده نهائي.';$('confirm').classList.add('on');$('yes').focus()};
+  }else if(st.view==='done'){
+    v.innerHTML='<div class="good"><h2>تم الاختيار بنجاح</h2><p>الوحدة: <b>'+esc(st.pend.code)+'</b> — '+st.pend.block+'، الدور '+st.pend.floor+'، '+st.pend.area+' م²</p><p>الوقت من فتح الحجز: <b>'+st.done.toFixed(1)+' ثانية</b></p></div>';
+  }else if(st.view==='lost'){
+    v.innerHTML='<div class="err"><h3>عفواً، تم حجز هذه الوحدة من مستخدم آخر</h3><p>برجاء اختيار وحدة أخرى.</p><button type="button" id="b-back">رجوع لحجز الوحدة</button></div>';
+    $('b-back').onclick=()=>go('booking','جاري التحميل…',()=>{st.res=null});
+  }
+}
+$('yes').onclick=()=>{$('confirm').classList.remove('on');const u=st.pend;log('تأكيد اختيار '+u.code);
+  go('done','جاري تأكيد الاختيار…',()=>{
+    if(taken(u)){log('الوحدة '+u.code+' اتحجزت قبل التأكيد');st.view='lost';render();return false}
+    u.takenAt=-1;st.done=since();log('تم الاختيار بنجاح: '+u.code);
+  })};
+$('no').onclick=()=>{$('confirm').classList.remove('on');log('إلغاء التأكيد')};
+$('reset').onclick=reset;
+reset();
+}
+</script>
+</body>
+</html>
