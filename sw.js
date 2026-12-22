@@ -1,5 +1,5 @@
 // الأجبية — يخلّي الصفحة تشتغل من غير نت
-const V = 'agpeya-v12';
+const V = 'agpeya-v13';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
