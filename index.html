@@ -157,19 +157,38 @@
   .toast button{border:0; background:transparent; color:var(--accent); font-size:15px; font-weight:700; padding:0}
   html[data-theme="dark"] .toast button{color:#8c3b2e}
   .auto{
-    position:fixed; left:14px; bottom:max(16px, env(safe-area-inset-bottom)); z-index:30;
-    display:flex; align-items:center; gap:4px; padding:5px;
+    position:fixed; left:14px; bottom:max(16px, env(safe-area-inset-bottom)); z-index:30; padding:5px;
     background:var(--bar); border:1px solid var(--line); border-radius:999px;
-    box-shadow:0 4px 16px rgba(0,0,0,.25);
+    box-shadow:0 4px 16px rgba(0,0,0,.25); transition:opacity .35s;
   }
-  .auto button{width:42px; height:42px; border-radius:50%; border:0; background:transparent; font-size:22px; color:var(--ink)}
-  .auto button.play{background:var(--gold); color:var(--bg); display:grid; place-items:center}
-  .auto .spd{display:none; text-align:center; line-height:1.15; min-width:38px}
-  .auto .spd b{display:block; font-size:17px; color:var(--accent)}
-  .auto .spd span{font-size:10.5px; color:var(--soft)}
-  .auto #autoSlow, .auto #autoFast{display:none}
-  .auto.open .spd, .auto.open #autoSlow, .auto.open #autoFast{display:block}
-  .auto.open #autoSlow, .auto.open #autoFast{display:grid; place-items:center}
+  .auto.dim{opacity:.4}
+  .auto button{width:42px; height:42px; border-radius:50%; border:0; background:var(--gold); color:var(--bg); display:grid; place-items:center}
+
+  /* بكرة السرعة: مستخبية على الحافة الشمال، تظهر باللمس وتختفي لوحدها */
+  .wheel{
+    position:fixed; left:env(safe-area-inset-left, 0px); top:56%; z-index:15; width:26px; height:min(240px, 46vh);
+    transform:translateY(-50%); touch-action:none; cursor:ns-resize; outline:none;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent;
+  }
+  .wheel.show{width:62px}
+  .wheel canvas{
+    position:absolute; left:0; top:50%; width:38px; height:min(200px, 40vh); margin-top:calc(min(200px, 40vh) / -2);
+    border-radius:0 15px 15px 0; border:1px solid var(--line); border-left:0; background:var(--tint);
+    box-shadow:0 4px 18px rgba(0,0,0,.35); transform:translateX(-115%); opacity:0;
+    transition:transform .28s cubic-bezier(.3,.8,.3,1), opacity .28s;
+  }
+  .wheel .val{
+    position:absolute; left:52px; top:50%; min-width:92px; padding:7px 14px 8px; text-align:center; line-height:1.3;
+    background:var(--bar); border:1px solid var(--line); border-radius:14px; box-shadow:0 4px 18px rgba(0,0,0,.35);
+    white-space:nowrap; pointer-events:none; opacity:0; transform:translate(-14px,-50%);
+    transition:transform .28s cubic-bezier(.3,.8,.3,1), opacity .2s;
+  }
+  .wheel .val small{display:block; font-size:12.5px; color:var(--soft)}
+  .wheel .val b{display:block; font-size:30px; line-height:1.15; color:var(--accent)}
+  .wheel.show canvas{transform:none; opacity:1}
+  .wheel.show .val{transform:translate(0,-50%); opacity:1}
+  .wheel:focus-visible canvas{border-color:var(--gold)}
+  @media (prefers-reduced-motion:reduce){ .wheel canvas, .wheel .val, .auto{transition:none} }
   footer{color:var(--soft); text-align:center; font-size:13px; padding:0 0 40px}
 </style>
 </head>
@@ -220,12 +239,11 @@
 
 <div id="scroller"><main id="main"></main>
 <footer>الأجبية المقدسة</footer></div>
-<div class="auto" id="auto">
-  <button id="autoSlow" aria-label="أبطأ">−</button>
-  <div class="spd"><b id="autoLvl"></b><span>السرعة</span></div>
-  <button id="autoFast" aria-label="أسرع">+</button>
-  <button id="autoPlay" class="play" aria-label="تمرير تلقائي"></button>
+<div class="wheel" id="wheel" role="slider" tabindex="0" aria-label="سرعة التمرير" aria-orientation="vertical" aria-valuemin="1" aria-valuemax="20">
+  <canvas id="drum"></canvas>
+  <div class="val"><small>السرعة</small><b id="autoLvl"></b><small id="autoLeft"></small></div>
 </div>
+<div class="auto" id="auto"><button id="autoPlay" aria-label="تمرير تلقائي"></button></div>
 <div class="toast" id="toast"><span id="toastTxt"></span><button id="toastBtn"></button></div>
 
 <script>
@@ -601,7 +619,6 @@ function pxPerSec(){ return lvl * 3.2 * (fs / 21); }   // أسرع مع الخط
 const ICON_PLAY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>';
 const ICON_PAUSE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>';
 document.getElementById('autoPlay').innerHTML = ICON_PLAY;
-function showLvl(){ document.getElementById('autoLvl').textContent = nf(lvl); }
 function step(t){
   if (!playing) return;
   if (!lastT) lastT = t;
@@ -616,16 +633,105 @@ function step(t){
 }
 function startAuto(){
   playing = true; lastT = 0; acc = 0; closePanels();
-  autoEl.classList.add('open'); document.getElementById('autoPlay').innerHTML = ICON_PAUSE;
+  document.getElementById('autoPlay').innerHTML = ICON_PAUSE;
+  showWheel(2600);                       // تظهر لحظة مع البداية وبعدين تختفي
+  if (!get('agp_wheel_tip', false)){
+    set('agp_wheel_tip', true);
+    showToast('السرعة من البكرة: لفوق أسرع، لتحت أبطأ', '', null, 5000);
+  }
   reqWake(); requestAnimationFrame(step);
 }
 function stopAuto(){
   playing = false;
-  autoEl.classList.remove('open'); document.getElementById('autoPlay').innerHTML = ICON_PLAY;
+  document.getElementById('autoPlay').innerHTML = ICON_PLAY; dimPlay();
 }
 document.getElementById('autoPlay').onclick = e => { e.stopPropagation(); playing ? stopAuto() : startAuto(); };
-document.getElementById('autoSlow').onclick = e => { e.stopPropagation(); lvl = Math.max(1, lvl - 1); set('agp_speed', lvl); showLvl(); };
-document.getElementById('autoFast').onclick = e => { e.stopPropagation(); lvl = Math.min(20, lvl + 1); set('agp_speed', lvl); showLvl(); };
+
+/* ---------- بكرة السرعة ---------- */
+const LMIN = 1, LMAX = 20, NOTCH = 14;    // كل ١٤ بكسل لفّة = درجة سرعة
+const wheelEl = document.getElementById('wheel'), drum = document.getElementById('drum');
+let turn = lvl, drag = null, hideT = null, easeRaf = 0;
+function wheelShown(){ return wheelEl.classList.contains('show'); }
+function dimPlay(){ autoEl.classList.toggle('dim', playing && !wheelShown()); }
+function minutesLeft(){
+  const m = Math.round((SC.scrollHeight - SC.clientHeight - SC.scrollTop) / pxPerSec() / 60);
+  if (m < 1) return 'أقل من دقيقة للآخر';
+  if (m > 90) return 'أكتر من ساعة ونص للآخر';
+  return (m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتين' : nf(m) + (m <= 10 ? ' دقايق' : ' دقيقة')) + ' للآخر';
+}
+function showLvl(){
+  document.getElementById('autoLvl').textContent = nf(lvl);
+  document.getElementById('autoLeft').textContent = minutesLeft();
+  wheelEl.setAttribute('aria-valuenow', lvl);
+}
+function drawDrum(){
+  const w = drum.clientWidth, h = drum.clientHeight, k = Math.min(3, devicePixelRatio || 1);
+  if (drum.width !== Math.round(w*k) || drum.height !== Math.round(h*k)){ drum.width = Math.round(w*k); drum.height = Math.round(h*k); }
+  const c = drum.getContext('2d'), css = getComputedStyle(document.documentElement);
+  const ink = css.getPropertyValue('--ink').trim(), gold = css.getPropertyValue('--gold').trim();
+  c.setTransform(k,0,0,k,0,0); c.clearRect(0,0,w,h);
+  const r = h/2, da = NOTCH / r, first = Math.ceil(turn - Math.PI/2/da), last = Math.floor(turn + Math.PI/2/da);
+  for (let i = first; i <= last; i++){
+    const a = (i - turn) * da, depth = Math.cos(a), y = r + r * Math.sin(a) * .97;
+    const inside = i >= LMIN && i <= LMAX, big = inside && i % 5 === 0, th = .8 + 4.4*depth;
+    c.globalAlpha = (inside ? (big ? .95 : .5) : .12) * depth + .05;
+    c.fillStyle = big ? gold : ink;
+    c.beginPath(); if (c.roundRect) c.roundRect(5, y - th/2, w - 16, th, th/2); else c.rect(5, y - th/2, w - 16, th); c.fill();
+  }
+  const g = c.createLinearGradient(0,0,0,h);      // ظل فوق وتحت عشان تبان مدوّرة
+  g.addColorStop(0,'rgba(0,0,0,.42)'); g.addColorStop(.3,'rgba(0,0,0,0)'); g.addColorStop(.5,'rgba(255,255,255,.09)'); g.addColorStop(.7,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.42)');
+  c.globalAlpha = 1; c.fillStyle = g; c.fillRect(0,0,w,h);
+  c.fillStyle = gold; c.beginPath(); c.moveTo(w, r-6); c.lineTo(w-7, r); c.lineTo(w, r+6); c.fill();   // المؤشر
+}
+function showWheel(ms){
+  wheelEl.classList.add('show'); showLvl(); drawDrum(); dimPlay();
+  clearTimeout(hideT); if (!drag) hideT = setTimeout(hideWheel, ms || 1500);
+}
+function hideWheel(){ if (drag) return; clearTimeout(hideT); wheelEl.classList.remove('show'); dimPlay(); }
+function setLvl(n){
+  n = Math.max(LMIN, Math.min(LMAX, n));
+  if (n === lvl) return;
+  lvl = n; set('agp_speed', lvl); showLvl();
+  if (navigator.vibrate) navigator.vibrate(6);
+}
+function settle(){                        // البكرة تركب على أقرب سِنّة
+  cancelAnimationFrame(easeRaf);
+  const go = () => {
+    const d = lvl - turn; turn = Math.abs(d) < .01 ? lvl : turn + d * .28; drawDrum();
+    if (turn !== lvl) easeRaf = requestAnimationFrame(go);
+  };
+  go();
+}
+wheelEl.addEventListener('pointerdown', e => {
+  if (drag || (e.pointerType === 'mouse' && e.button)) return;
+  e.preventDefault(); cancelAnimationFrame(easeRaf);
+  drag = {id:e.pointerId, y:e.clientY, from:lvl, moved:false};
+  try{ wheelEl.setPointerCapture(e.pointerId); }catch(_){}
+  showWheel();
+});
+wheelEl.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  let dy = drag.y - e.clientY;
+  if (!drag.moved){ if (Math.abs(dy) < 5) return; drag.moved = true; drag.y = e.clientY; dy = 0; }
+  let v = drag.from + dy / NOTCH;
+  if (v > LMAX){ drag.from -= v - LMAX - Math.min(.6, v - LMAX); v = LMAX + Math.min(.6, v - LMAX); }   // آخر البكرة
+  if (v < LMIN){ drag.from += LMIN - v - Math.min(.6, LMIN - v); v = LMIN - Math.min(.6, LMIN - v); }
+  turn = v; setLvl(Math.round(v)); drawDrum();
+});
+function endDrag(e){ if (!drag || e.pointerId !== drag.id) return; drag = null; settle(); showWheel(); }
+['pointerup','pointercancel','lostpointercapture'].forEach(n => wheelEl.addEventListener(n, endDrag));
+wheelEl.addEventListener('touchstart', e => e.preventDefault(), {passive:false});   // الصفحة ماتتحركش مع البكرة
+wheelEl.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') showWheel(); });
+let wheelAcc = 0;
+wheelEl.addEventListener('wheel', e => {
+  e.preventDefault(); wheelAcc -= e.deltaY;
+  if (Math.abs(wheelAcc) >= 40){ setLvl(lvl + Math.sign(wheelAcc)); wheelAcc = 0; settle(); }
+  showWheel();
+}, {passive:false});
+wheelEl.addEventListener('keydown', e => {
+  const d = {ArrowUp:1, ArrowRight:1, ArrowDown:-1, ArrowLeft:-1}[e.key]; if (!d) return;
+  e.preventDefault(); setLvl(lvl + d); settle(); showWheel();
+});
 // لما تلمس الشاشة بيقف لحظة، ولما تسيبها يكمّل من المكان الجديد
 SC.addEventListener('touchstart', () => { if (playing){ held = true; clearTimeout(holdTimer); } }, {passive:true});
 SC.addEventListener('touchend', () => { if (playing){ clearTimeout(holdTimer); holdTimer = setTimeout(() => { held = false; acc = 0; }, 700); } }, {passive:true});
