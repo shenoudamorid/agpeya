@@ -144,7 +144,7 @@
   .ky{cursor:pointer; border:1px solid var(--gold); border-radius:999px; padding:.12em .8em .2em; -webkit-tap-highlight-color:transparent}
   .ky.ok::after{content:" ✓"; color:var(--gold)}
 
-  /* عدّاد كيرياليسون: مسبحة ٤١ حبة */
+  /* وقفة كيرياليسون: مسبحة ٤١ حبة، ولمسة واحدة لما تخلص */
   .count{
     position:fixed; left:0; right:0; bottom:0; height:48vh; z-index:25; pointer-events:none;
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px;
@@ -155,20 +155,15 @@
   body.counting .count{opacity:1; visibility:visible; transition:opacity .3s}
   .ring{position:relative; width:min(208px, 32vh); aspect-ratio:1}
   .ring svg{width:100%; height:100%; display:block}
-  .ring circle{fill:var(--line); transition:fill .15s}
-  .ring circle.y{fill:var(--gold)}
-  .ring circle.last{fill:var(--accent)}
+  .ring circle{fill:var(--line); transition:fill .15s calc(var(--i) * 12ms)}
   .ring path{fill:var(--line); transition:fill .3s}
+  .ring.full circle{fill:var(--gold)}
   .ring.full path{fill:var(--accent)}
   .ring .num{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.1}
   .ring b{font-size:min(68px, 11vh); color:var(--accent)}
   .ring small{font-size:15px; color:var(--soft)}
-  .count p{margin:0; font-size:16px; color:var(--soft); transition:opacity .3s}
-  .count p.off{opacity:0}
-  .count button{
-    position:absolute; left:16px; bottom:max(18px, env(safe-area-inset-bottom)); pointer-events:auto;
-    border:1px solid var(--line); background:var(--bar); border-radius:999px; padding:8px 16px 10px; font-size:15px; color:var(--soft);
-  }
+  .count p{margin:0; font-size:17px; color:var(--soft); transition:opacity .3s}
+  .ring.full + p{opacity:0}
   body.counting #scroller{touch-action:pan-y; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
   body.counting .auto{display:none}
   body.counting .wheel{pointer-events:none}
@@ -280,9 +275,8 @@
 </div>
 <div class="auto" id="auto"><button id="autoPlay" aria-label="تمرير تلقائي"></button></div>
 <div class="count" id="count">
-  <div class="ring" id="ring"><svg id="beads" viewBox="0 0 200 200" aria-hidden="true"></svg><div class="num"><b id="kyN"></b><small>من ٤١</small></div></div>
-  <p id="kyHint">المس الشاشة مع كل «كيرياليسون»</p>
-  <button id="kySkip">تخطّي</button>
+  <div class="ring" id="ring"><svg id="beads" viewBox="0 0 200 200" aria-hidden="true"></svg><div class="num"><b>٤١</b><small>مرة</small></div></div>
+  <p>لما تخلّصهم المس الشاشة مرة واحدة</p>
 </div>
 <div class="toast" id="toast"><span id="toastTxt"></span><button id="toastBtn"></button></div>
 
@@ -379,7 +373,7 @@ function fmt(p){
   let h = esc(p);
   h = h.replace(/(\((?:ذوكصابتري|كي نين)[^)]*\))/g, '<span class="resp">$1</span>');
   h = h.replace(/هلليلويا/g, '<span class="hl">هلليلويا</span>');
-  h = h.replace(/(كيرياليسون \(يا رب ارحم\) ٤١ مرة|كيريي ليسون ٤١ مرة)/g, '<span class="hl ky" role="button" tabindex="0" aria-label="$1 — افتح العدّاد">$1</span>');
+  h = h.replace(/(كيرياليسون \(يا رب ارحم\) ٤١ مرة|كيريي ليسون ٤١ مرة)/g, '<span class="hl ky" role="button" tabindex="0" aria-label="$1 — افتح الوقفة">$1</span>');
   return h;
 }
 let toc = [], sid = 0;
@@ -407,7 +401,7 @@ function doneButton(which){
           <p class="done-note">${d ? 'اتسجّلت النهارده — دوس تاني لو عايز تلغيها' : 'دوس هنا لما تخلص عشان تتسجّل في السجل'}</p>`;
 }
 
-let kyEls = [], ky = null;              // أماكن «٤١ مرة» في الصلاة، والعدّاد المفتوح دلوقتي
+let kyEls = [], ky = null;              // أماكن «٤١ مرة» في الصلاة، والوقفة المفتوحة دلوقتي
 function render(){
   toc = []; sid = 0;
   const day = localDay(offset);
@@ -577,7 +571,7 @@ function showToast(txt, btn, fn, ms){
 /* ---------- الشاشة منورة ---------- */
 let wl = null;
 async function reqWake(){
-  if (!wake || wl || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+  if (!(wake || ky) || wl || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
   try{ wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); }catch(e){}
 }
 function relWake(){ if (wl){ wl.release().catch(()=>{}); wl = null; } }
@@ -806,38 +800,35 @@ addEventListener('resize', () => {
   if (document.body.classList.contains('reading')) HD.style.transform = `translateY(${-hdOff}px)`;
 });
 
-/* ---------- عدّاد كيرياليسون ---------- */
+/* ---------- وقفة كيرياليسون: التمرير يقف، تصلّي الـ٤١ براحتك، ولمسة واحدة تكمّل ---------- */
 const KY = 41, ringEl = document.getElementById('ring');
 (() => {                                  // صليب فوق و٤١ حبة حواليه
   let h = '<path d="M98 4h4v5h5v4h-5v8h-4v-8h-5V9h5z"/>';
-  for (let i = 1; i <= KY; i++){ const a = i / (KY + 1) * Math.PI * 2 - Math.PI / 2; h += `<circle cx="${(100 + 88*Math.cos(a)).toFixed(2)}" cy="${(100 + 88*Math.sin(a)).toFixed(2)}" r="4.5"/>`; }
+  for (let i = 1; i <= KY; i++){ const a = i / (KY + 1) * Math.PI * 2 - Math.PI / 2; h += `<circle style="--i:${i}" cx="${(100 + 88*Math.cos(a)).toFixed(2)}" cy="${(100 + 88*Math.sin(a)).toFixed(2)}" r="4.5"/>`; }
   document.getElementById('beads').innerHTML = h;
 })();
 function kyLine(){ return innerHeight * .4; }
 function kyTop(el){ return el.getBoundingClientRect().top; }
-function paintKyrie(){
-  document.getElementById('kyN').textContent = nf(ky.n);
-  ringEl.querySelectorAll('circle').forEach((c, i) => { c.classList.toggle('y', i < ky.n); c.classList.toggle('last', i === ky.n - 1 && ky.n < KY); });
-  ringEl.classList.toggle('full', ky.n >= KY);
-  document.getElementById('kyHint').classList.toggle('off', ky.n >= 3);
-}
 function openKyrie(el){
   if (ky) return;
-  ky = {el, n:0}; el._seen = true;
+  ky = {el, at:performance.now(), done:false}; el._seen = true;
   closePanels(); hideWheel(); if (playing) hideHeader();
-  paintKyrie(); document.body.classList.add('counting'); reqWake();
+  ringEl.classList.remove('full'); document.body.classList.add('counting');
+  reqWake();                              // الشاشة تفضل منورة طول الوقفة حتى لو الإعداد مقفول
   const off = kyTop(el) - kyLine();
   if (Math.abs(off) > 12) SC.scrollBy({top: off, behavior: calm.matches ? 'auto' : 'smooth'});
 }
-function countKyrie(){
-  if (!ky || ky.n >= KY) return;
-  ky.n++; paintKyrie();
-  if (navigator.vibrate) navigator.vibrate(ky.n === KY ? [30,60,60] : 8);
-  if (ky.n === KY){ const me = ky; me.el.classList.add('ok'); setTimeout(() => { if (ky === me) closeKyrie(); }, 1100); }
+function finishKyrie(){
+  if (!ky || ky.done || performance.now() - ky.at < 700) return;   // لمسة بالغلط مع أول ما تفتح ماتتحسبش
+  const me = ky; me.done = true;
+  ringEl.classList.add('full'); me.el.classList.add('ok');
+  if (navigator.vibrate) navigator.vibrate([30,60,60]);
+  setTimeout(() => { if (ky === me) closeKyrie(); }, 1000);
 }
 function closeKyrie(){
   if (!ky) return;
   ky = null; acc = 0; document.body.classList.remove('counting');
+  if (!wake) relWake();
 }
 function watchKyrie(armed){               // التمرير وصل لـ«٤١ مرة»؟
   const line = kyLine();
@@ -848,21 +839,20 @@ function watchKyrie(armed){               // التمرير وصل لـ«٤١ م
     el._y = y;
   }
 }
-document.getElementById('kySkip').onclick = closeKyrie;
 document.addEventListener('keydown', e => {
-  if (ky && (e.key === ' ' || e.key === 'Enter') && e.target.id !== 'kySkip'){ e.preventDefault(); if (!e.repeat) countKyrie(); }
+  if (ky && (e.key === ' ' || e.key === 'Enter')){ e.preventDefault(); if (!e.repeat) finishKyrie(); }
   else if (ky && e.key === 'Escape') closeKyrie();
   else if (!ky && e.key === 'Enter' && e.target.classList.contains('ky')) openKyrie(e.target);
 });
 
-/* ---------- اللمس على الكلام: يعدّ، أو يفتح العدّاد، أو يرجّع الشريط ---------- */
+/* ---------- اللمس على الكلام: يخلّص وقفة كيرياليسون، أو يفتحها، أو يرجّع الشريط ---------- */
 const taps = new Map();
 SC.addEventListener('pointerdown', e => { if (!e.button) taps.set(e.pointerId, {x:e.clientX, y:e.clientY, t:e.timeStamp}); });
 SC.addEventListener('pointercancel', e => taps.delete(e.pointerId));
 SC.addEventListener('pointerup', e => {
   const p = taps.get(e.pointerId); taps.delete(e.pointerId);
   if (!p || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) return;
-  if (ky){ countKyrie(); return; }
+  if (ky){ if (e.timeStamp - p.t < 900) finishKyrie(); return; }
   if (e.timeStamp - p.t > 500 || e.target.closest('a,button')) return;
   const k = e.target.closest('.ky');
   if (k) openKyrie(k);
